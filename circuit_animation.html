@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>समांतरक्रम समूहन - लाइव एनीमेशन</title>
+    <!-- MathJax for Chemistry/Physics formulas -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #0f172a;
+            --secondary-color: #2563eb;
+            --accent-color: #ef4444;
+            --wire-color: #334155;
+            --glow-color: #f59e0b; /* Amber/Yellow for electricity */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Repeating Watermark */
+        .watermark {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='380' height='380' viewBox='0 0 380 380'><text fill='%23000000' font-size='15' x='10' y='190' transform='rotate(-35 10 190)' font-family='sans-serif' font-weight='bold'>Educational Coaching and Computer</text></svg>");
+            background-repeat: repeat;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            z-index: 10;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+            font-size: 1.8rem;
+        }
+
+        p.subtitle {
+            color: #64748b;
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+
+        /* Switch Control Button */
+        .toggle-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            transition: all 0.2s ease;
+            margin-bottom: 20px;
+        }
+
+        .toggle-btn:hover {
+            background-color: #1d4ed8;
+            transform: scale(1.02);
+        }
+
+        /* SVG Styles */
+        svg {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            display: block;
+            margin: 0 auto 25px auto;
+            max-width: 100%;
+        }
+
+        /* Interactive Switch Levers styling */
+        .switch-lever-a {
+            transform-origin: 280px 240px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotate(-30deg); /* Open by default */
+            cursor: pointer;
+        }
+
+        .switch-lever-b {
+            transform-origin: 660px 240px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotate(-30deg); /* Open by default */
+            cursor: pointer;
+        }
+
+        /* Pulse effect on switch to invite click when OFF */
+        .switch-node {
+            cursor: pointer;
+        }
+
+        /* Current Flow Animation */
+        @keyframes march {
+            to {
+                stroke-dashoffset: -40;
+            }
+        }
+
+        .current-flow {
+            fill: none;
+            stroke: var(--glow-color);
+            stroke-width: 3.5;
+            stroke-linecap: round;
+            stroke-dasharray: 8, 12;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        /* Active State Classes applied via Javascript */
+        .circuit-on .switch-lever-a {
+            transform: rotate(0deg); /* Closes the switch */
+        }
+
+        .circuit-on .switch-lever-b {
+            transform: rotate(0deg); /* Closes the switch */
+        }
+
+        .circuit-on .current-flow {
+            opacity: 1;
+            animation: march 1.2s linear infinite;
+        }
+
+        /* Information Panel */
+        .info-panel {
+            background-color: #eff6ff;
+            border-left: 5px solid var(--secondary-color);
+            padding: 15px 20px;
+            border-radius: 0 8px 8px 0;
+            text-align: left;
+            margin-top: 20px;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="watermark"></div>
+
+    <div class="container">
+        <h1>प्रतिरोधकों का समांतरक्रम समूहन (Interactive Animation)</h1>
+        <p class="subtitle">नीचे परिपथ के स्विच <b>"S"</b> पर क्लिक करें या बटन दबाकर विद्युत प्रवाह देखें</p>
+
+        <button class="toggle-btn" onclick="toggleCircuit()">स्विच चालू / बंद करें (ON / OFF)</button>
+
+        <!-- Interactive SVG -->
+        <svg id="interactive-circuit" width="850" height="320" viewBox="0 0 850 320">
+            <defs>
+                <!-- Glow Filter for the flowing electricity -->
+                <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
+            </defs>
+
+            <!-- ==================== CIRCUIT (a) ==================== -->
+            <g id="circuit-a">
+                <!-- Static Wires (a) -->
+                <line x1="50" y1="120" x2="110" y2="120" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="330" y1="120" x2="390" y2="120" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="50" y1="120" x2="50" y2="240" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="390" y1="120" x2="390" y2="240" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="50" y1="240" x2="190" y2="240" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="230" y1="240" x2="390" y2="240" stroke="var(--wire-color)" stroke-width="2.5" />
+
+                <!-- Branches Wires (a) -->
+                <!-- Branch 1 (R1) -->
+                <line x1="110" y1="120" x2="150" y2="60" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="150" y1="60" x2="180" y2="60" stroke="var(--wire-color)" stroke-width="2.5" />
+                <path d="M 180 60 L 185 60 L 190 50 L 195 70 L 200 50 L 205 70 L 210 50 L 215 70 L 220 50 L 225 70 L 230 50 L 235 70 L 240 50 L 245 70 L 250 60 L 260 60" fill="none" stroke="var(--primary-color)" stroke-width="2.5" />
+                <line x1="260" y1="60" x2="290" y2="60" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="290" y1="60" x2="330" y2="120" stroke="var(--wire-color)" stroke-width="2.5" />
+                <text x="220" y="42" fill="var(--primary-color)" font-size="13" font-weight="bold" text-anchor="middle">R₁</text>
+
+                <!-- Branch 2 (R2) -->
+                <line x1="110" y1="120" x2="180" y2="120" stroke="var(--wire-color)" stroke-width="2.5" />
+                <path d="M 180 120 L 185 120 L 190 110 L 195 130 L 200 110 L 205 130 L 210 110 L 215 130 L 220 110 L 225 130 L 230 110 L 235 130 L 240 110 L 245 130 L 250 120 L 260 120" fill="none" stroke="var(--primary-color)" stroke-width="2.5" />
+                <line x1="260" y1="120" x2="330" y2="120" stroke="var(--wire-color)" stroke-width="2.5" />
+                <text x="220" y="102" fill="var(--primary-color)" font-size="13" font-weight="bold" text-anchor="middle">R₂</text>
+
+                <!-- Branch 3 (R3) -->
+                <line x1="110" y1="120" x2="150" y2="180" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="150" y1="180" x2="180" y2="180" stroke="var(--wire-color)" stroke-width="2.5" />
+                <path d="M 180 180 L 185 180 L 190 170 L 195 190 L 200 170 L 205 190 L 210 170 L 215 190 L 220 170 L 225 190 L 230 170 L 235 190 L 240 170 L 245 190 L 250 180 L 260 180" fill="none" stroke="var(--primary-color)" stroke-width="2.5" />
+                <line x1="260" y1="180" x2="290" y2="180" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="290" y1="180" x2="330" y2="120" stroke="var(--wire-color)" stroke-width="2.5" />
+                <text x="220" y="202" fill="var(--primary-color)" font-size="13" font-weight="bold" text-anchor="middle">R₃</text>
+
+                <!-- ANIMATED CURRENT PATHS OVERLAYS (a) -->
+                <!-- Direction: Clockwise from battery positive (x=190, y=240) -> leftwards -> up -> branches -> right -> down -> battery negative -->
+                <path class="current-flow" filter="url(#glow)" d="M 190 240 L 50 240 L 50 120 L 110 120" />
+                <!-- Split Branch 1 -->
+                <path class="current-flow" filter="url(#glow)" d="M 110 120 L 150 60 L 290 60 L 330 120" />
+                <!-- Split Branch 2 -->
+                <path class="current-flow" filter="url(#glow)" d="M 110 120 L 330 120" />
+                <!-- Split Branch 3 -->
+                <path class="current-flow" filter="url(#glow)" d="M 110 120 L 150 180 L 290 180 L 330 120" />
+                <!-- Merge to Switch -->
+                <path class="current-flow" filter="url(#glow)" d="M 330 120 L 390 120 L 390 240 L 310 240" />
+                <path class="current-flow" filter="url(#glow)" d="M 280 240 L 208 240" />
+
+                <!-- Node dots A & B -->
+                <circle cx="110" cy="120" r="5" fill="var(--accent-color)" />
+                <text x="95" y="115" fill="var(--accent-color)" font-size="13" font-weight="bold">A</text>
+                <circle cx="330" cy="120" r="5" fill="var(--accent-color)" />
+                <text x="335" y="115" fill="var(--accent-color)" font-size="13" font-weight="bold">B</text>
+
+                <!-- Static Labels/Symbols -->
+                <polygon points="50,170 46,160 54,160" fill="var(--accent-color)" />
+                <text x="35" y="172" fill="var(--accent-color)" font-size="12" font-weight="bold">I</text>
+
+                <polygon points="390,180 386,170 394,170" fill="var(--accent-color)" />
+                <text x="400" y="178" fill="var(--accent-color)" font-size="12" font-weight="bold">I</text>
+
+                <!-- Battery -->
+                <line x1="200" y1="225" x2="200" y2="255" stroke="var(--primary-color)" stroke-width="2" />
+                <line x1="206" y1="232" x2="206" y2="248" stroke="var(--primary-color)" stroke-width="4" />
+                <line x1="212" y1="225" x2="212" y2="255" stroke="var(--primary-color)" stroke-width="2" />
+                <line x1="218" y1="232" x2="218" y2="248" stroke="var(--primary-color)" stroke-width="4" />
+                <text x="190" y="265" fill="var(--primary-color)" font-size="12" font-weight="bold">V</text>
+
+                <!-- Switch S (Clickable Area) -->
+                <g onclick="toggleCircuit()">
+                    <circle class="switch-node" cx="280" cy="240" r="4" fill="var(--primary-color)" />
+                    <line class="switch-lever-a" x1="280" y1="240" x2="310" y2="240" stroke="var(--primary-color)" stroke-width="3" />
+                    <circle class="switch-node" cx="310" cy="240" r="4" fill="var(--primary-color)" />
+                    <text x="290" y="265" fill="var(--primary-color)" font-size="12" font-weight="bold" cursor="pointer">S</text>
+                </g>
+
+                <text x="220" y="295" fill="#475569" font-size="14" font-weight="bold" text-anchor="middle">(a)</text>
+            </g>
+
+            <!-- ==================== CIRCUIT (b) ==================== -->
+            <g id="circuit-b">
+                <!-- Static Wires (b) -->
+                <line x1="520" y1="120" x2="580" y2="120" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="680" y1="120" x2="740" y2="120" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="520" y1="120" x2="520" y2="240" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="740" y1="120" x2="740" y2="240" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="520" y1="240" x2="650" y2="240" stroke="var(--wire-color)" stroke-width="2.5" />
+                <line x1="690" y1="240" x2="740" y2="240" stroke="var(--wire-color)" stroke-width="2.5" />
+
+                <!-- Resistor Rp (b) -->
+                <path d="M 580 120 L 588 120 L 596 110 L 604 130 L 612 110 L 620 130 L 628 110 L 636 130 L 644 110 L 652 130 L 660 120 L 680 120" fill="none" stroke="var(--primary-color)" stroke-width="2.5" />
+                <text x="630" y="98" fill="var(--primary-color)" font-size="13" font-weight="bold" text-anchor="middle">Rₚ</text>
+
+                <!-- ANIMATED CURRENT PATH OVERLAYS (b) -->
+                <path class="current-flow" filter="url(#glow)" d="M 650 240 L 520 240 L 520 120 L 680 120 L 740 120 L 740 240 L 690 240" />
+
+                <!-- Equivalent Nodes -->
+                <circle cx="580" cy="120" r="4" fill="var(--accent-color)" />
+                <circle cx="680" cy="120" r="4" fill="var(--accent-color)" />
+
+                <!-- Battery & Switch b -->
+                <line x1="610" y1="225" x2="610" y2="255" stroke="var(--primary-color)" stroke-width="2" />
+                <line x1="616" y1="232" x2="616" y2="248" stroke="var(--primary-color)" stroke-width="4" />
+                <line x1="622" y1="225" x2="622" y2="255" stroke="var(--primary-color)" stroke-width="2" />
+                <line x1="628" y1="232" x2="628" y2="248" stroke="var(--primary-color)" stroke-width="4" />
+                <text x="600" y="265" fill="var(--primary-color)" font-size="12" font-weight="bold">V</text>
+
+                <g onclick="toggleCircuit()">
+                    <circle class="switch-node" cx="660" cy="240" r="4" fill="var(--primary-color)" />
+                    <line class="switch-lever-b" x1="660" y1="240" x2="690" y2="240" stroke="var(--primary-color)" stroke-width="3" />
+                    <circle class="switch-node" cx="690" cy="240" r="4" fill="var(--primary-color)" />
+                    <text x="670" y="265" fill="var(--primary-color)" font-size="12" font-weight="bold" cursor="pointer">S</text>
+                </g>
+
+                <text x="630" y="295" fill="#475569" font-size="14" font-weight="bold" text-anchor="middle">(b)</text>
+            </g>
+        </svg>
+
+        <!-- Information / Study Notes -->
+        <div class="info-panel">
+            <strong>महत्वपूर्ण अवलोकन (Observations):</strong>
+            <ul>
+                <li>जैसे ही आप <b>स्विच 'S'</b> को ऑन (बंद) करते हैं, परिपथ में विभवांतर स्थापित हो जाता है और करंट बहना शुरू हो जाता है।</li>
+                <li>बिंदु <b>A</b> पर पहुँचकर मुख्य धारा \(I\) तीन भागों \(I_1\), \(I_2\), और \(I_3\) में विभाजित हो जाती है।</li>
+                <li>बिंदु <b>B</b> पर ये तीनों धाराएँ पुनः मिलकर मुख्य धारा \(I\) बन जाती हैं (\(I = I_1 + I_2 + I_3\))।</li>
+                <li>समांतरक्रम का समतुल्य सूत्र: <b>\(\frac{1}{R_p} = \frac{1}{R_1} + \frac{1}{R_2} + \frac{1}{R_3}\)</b></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Interactive Toggle Script -->
+    <script>
+        function toggleCircuit() {
+            const svgElement = document.getElementById('interactive-circuit');
+            // Toggle the 'circuit-on' class
+            svgElement.classList.toggle('circuit-on');
+        }
+    </script>
+</body>
+</html>
